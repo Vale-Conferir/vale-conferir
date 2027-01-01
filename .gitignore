@@ -1,0 +1,13 @@
+# Local notes
+BRIEFING.md
+docs/
+
+node_modules/
+dist/
+.venv/
+__pycache__/
+.env*
+!.env.example
+.vercel
+.DS_Store
+.claude/settings.local.json
