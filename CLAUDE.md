@@ -13,11 +13,11 @@ Read `BRIEFING.md` first. It holds the goal, the content and what is still open 
 
 ## Building together
 
-The author wants to learn by building, without writing the code. The Lead writes it, the author makes the engineering decisions and must be able to explain every part.
+The author wants to learn by building, without writing the code. The Lead writes it and teaches. The author decides, and by the end must be able to explain every part. Assume no engineering background: start from the basics.
 
 For each step:
 
-1. **Before:** explain the problem and one or two concepts, using real project data. Ask the author to choose or predict the result **before** giving the Lead's opinion. Then say what the Lead would do and why.
+1. **Before:** explain the problem in plain words with a real example from the project. Show two or three options with what each one gains and loses, say which one the Lead would pick and why, then let the author decide or ask questions. "I don't know yet" is a fine answer: explain it another way.
 2. **Code:** small pieces, one idea per PR.
 3. **After:** show it running and the few lines that matter. The author runs it, tries to break it and explains it back in their own words. Correct what is wrong, plainly.
 4. Add the concept and the author's explanation to `docs/LEARNING.md`.
@@ -112,4 +112,18 @@ The first commit of a new repository goes straight to `main`, with the author's 
 - Files: S3. Infrastructure: AWS SAM
 - Tests: Vitest
 
-Folders and commands are added here with the first code.
+| Folder | Content |
+|---|---|
+| `src/pncp/` | reads PNCP and checks what it sends |
+| `src/collect/` | daily collection and change history |
+| `prisma/` | tables and migrations |
+| `test/` | tests; they use their own database, whose name ends in `_test` |
+
+| Command | Use |
+|---|---|
+| `npm run generate` | create the Prisma client, after install or a schema change |
+| `npm run db:up`, `npm run db:migrate` | start the local database and apply migrations |
+| `npm run collect -- YYYY-MM-DD` | collect one day |
+| `npm run check` | type check and tests, required before a PR |
+
+Prisma stays on 7.10.1 for now. Version 8 changes the packages and has not been evaluated here. `npm audit` reports issues in packages that Prisma 7 brings in (`effect`, `mysql2`): check them before building the Lambda package.

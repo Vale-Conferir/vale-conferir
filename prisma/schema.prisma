@@ -1,0 +1,52 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  importFileExtension = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// The current version of a public purchase, as published on PNCP.
+model Purchase {
+  /// PNCP control number. Unique across all agencies, so it identifies the purchase.
+  id               String    @id
+  agencyCnpj       String    @map("agency_cnpj")
+  agencyName       String    @map("agency_name")
+  /// Year and sequence are needed to build the PNCP address of items and files.
+  year             Int
+  sequence         Int
+  unitName         String?   @map("unit_name")
+  city             String?
+  state            String?   @db.Char(2)
+  description      String
+  status           String
+  estimatedTotal   Decimal?  @map("estimated_total") @db.Decimal(20, 4)
+  closedTotal      Decimal?  @map("closed_total") @db.Decimal(20, 4)
+  proposalsOpenAt  DateTime? @map("proposals_open_at") @db.Timestamptz(3)
+  proposalsCloseAt DateTime? @map("proposals_close_at") @db.Timestamptz(3)
+  publishedAt      DateTime  @map("published_at") @db.Timestamptz(3)
+  /// When PNCP last changed the purchase. Tells a newer version from an older one.
+  sourceUpdatedAt  DateTime  @map("source_updated_at") @db.Timestamptz(3)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  changes          PurchaseChange[]
+
+  @@index([publishedAt])
+  @@map("purchases")
+}
+
+/// One line per field that changed after we first saved the purchase.
+model PurchaseChange {
+  id              BigInt   @id @default(autoincrement())
+  purchaseId      String   @map("purchase_id")
+  field           String
+  oldValue        String?  @map("old_value")
+  newValue        String?  @map("new_value")
+  sourceUpdatedAt DateTime @map("source_updated_at") @db.Timestamptz(3)
+  detectedAt      DateTime @default(now()) @map("detected_at") @db.Timestamptz(3)
+  purchase        Purchase @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+
+  @@unique([purchaseId, field, sourceUpdatedAt])
+  @@map("purchase_changes")
+}
