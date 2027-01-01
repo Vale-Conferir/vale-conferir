@@ -21,6 +21,8 @@ Without a date, it collects yesterday in Brasília time. The day must be over, b
 
 `npm run check` runs the type check and the tests. It needs the database running.
 
+GitHub runs the same check on every pull request and on `main`. The tests never call PNCP.
+
 ## How the collection works
 
 - PNCP has one list of purchases created or changed on a day, so a single daily run finds both.

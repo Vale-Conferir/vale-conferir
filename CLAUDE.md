@@ -118,6 +118,7 @@ The first commit of a new repository goes straight to `main`, with the author's 
 | `src/collect/` | daily collection and change history |
 | `prisma/` | tables and migrations |
 | `test/` | tests; they use their own database, whose name ends in `_test` |
+| `.github/workflows/` | CI: runs `npm run check` on every PR and on `main` |
 
 | Command | Use |
 |---|---|
