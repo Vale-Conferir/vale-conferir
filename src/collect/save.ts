@@ -30,7 +30,7 @@ export async function savePurchases(db: PrismaClient, purchases: PurchaseData[])
     for (const current of saved) {
       const next = pending.get(current.id);
       if (!next) continue;
-      if (next.sourceUpdatedAt <= current.sourceUpdatedAt) pending.delete(current.id);
+      if (next.sourceUpdatedAt < current.sourceUpdatedAt) pending.delete(current.id);
       else if (await replace(db, current, next)) {
         updated++;
         pending.delete(current.id);
