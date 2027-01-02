@@ -2,7 +2,9 @@
 
 A tracker for public purchases in Brazil, starting with electronic auctions, built on open data from [PNCP](https://pncp.gov.br), the national procurement portal. The name means "worth checking".
 
-**Status:** in development. The daily collection and the search API work locally. There is no website yet.
+**Status:** in development. The daily collection, the search API and the search page work locally. Nothing is published yet.
+
+![Search page with two purchases of school meals, shown as price tags](.github/search-page.png)
 
 ## Run it
 
@@ -21,7 +23,18 @@ Without a date, it collects yesterday in Brasília time. The day must be over, b
 
 To search what was collected, run `npm run api` and open <http://localhost:3001/purchases?q=merenda&state=MT>.
 
-`npm run check` runs the type check and the tests. It needs the database running.
+To open the site, keep the API running and, in another terminal:
+
+```sh
+cd site
+npm install
+cp .env.example .env.local
+npm run dev
+```
+
+Then open <http://localhost:3000>.
+
+`npm run check` runs the type check and the tests. It needs the database running. The site has its own `npm run check`, which needs nothing running.
 
 GitHub runs the same check on every pull request and on `main`. The tests never call PNCP.
 

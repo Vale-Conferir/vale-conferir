@@ -10,6 +10,8 @@ if (!new URL(databaseUrl).pathname.endsWith("_test")) {
 
 export default defineConfig({
   test: {
+    // The site has its own tests.
+    include: ["test/**/*.test.ts"],
     env: { DATABASE_URL: databaseUrl },
     globalSetup: "test/global-setup.ts",
     fileParallelism: false,
