@@ -116,6 +116,8 @@ The first commit of a new repository goes straight to `main`, with the author's 
 |---|---|
 | `src/pncp/` | reads PNCP and checks what it sends |
 | `src/collect/` | daily collection and change history |
+| `src/search/` | synonyms and search; `normalize()` must match the `search_text` function in the database |
+| `src/api/` | the API routes, without a server |
 | `prisma/` | tables and migrations |
 | `test/` | tests; they use their own database, whose name ends in `_test` |
 | `.github/workflows/` | CI: runs `npm run check` on every PR and on `main` |
@@ -125,6 +127,7 @@ The first commit of a new repository goes straight to `main`, with the author's 
 | `npm run generate` | create the Prisma client, after install or a schema change |
 | `npm run db:up`, `npm run db:migrate` | start the local database and apply migrations |
 | `npm run collect -- YYYY-MM-DD` | collect one day |
+| `npm run api` | start the API on port 3001 |
 | `npm run check` | type check and tests, required before a PR |
 
 Prisma stays on 7.10.1 for now. Version 8 changes the packages and has not been evaluated here. `npm audit` reports issues in packages that Prisma 7 brings in (`effect`, `mysql2`): check them before building the Lambda package.

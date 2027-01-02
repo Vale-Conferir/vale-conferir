@@ -2,7 +2,7 @@
 
 A tracker for public purchases in Brazil, starting with electronic auctions, built on open data from [PNCP](https://pncp.gov.br), the national procurement portal. The name means "worth checking".
 
-**Status:** in development. The daily collection works locally. There is no website yet.
+**Status:** in development. The daily collection and the search API work locally. There is no website yet.
 
 ## Run it
 
@@ -19,6 +19,8 @@ npm run collect -- 2026-12-31
 
 Without a date, it collects yesterday in Brasília time. The day must be over, because today's list is still growing. Run it again and nothing is duplicated.
 
+To search what was collected, run `npm run api` and open <http://localhost:3001/purchases?q=merenda&state=MT>.
+
 `npm run check` runs the type check and the tests. It needs the database running.
 
 GitHub runs the same check on every pull request and on `main`. The tests never call PNCP.
@@ -30,3 +32,13 @@ GitHub runs the same check on every pull request and on `main`. The tests never 
 - Changes in status, total estimated price, total closed price and proposal dates are written to a history table, in the same transaction. If a purchase changes twice between two collections, only the last version is seen.
 - PNCP blocks fast clients. Calls are made one at a time, with a pause and up to five retries.
 - Pages are read from the last to the first, because a purchase that changes during the run leaves the list and would make a forward reading skip another one.
+
+## How the search works
+
+`GET /purchases` takes `q`, `city`, `state` and `page`, all optional, and returns 20 purchases per page, the newest first.
+
+- It compares words without accents, by their beginning, and knows the usual plurals: "material" and "materiais" find the same purchases.
+- Official texts rarely use everyday words. A short list adds the official ones: "remédio" also looks for "medicamento". The answer includes the words that were searched.
+- "Mão de obra" (labour) does not count as "obra" (building work).
+- A search takes up to 8 different words, not counting small ones such as "de" and "para".
+- A topic outside the list is found only by the words typed.
