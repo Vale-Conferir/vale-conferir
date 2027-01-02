@@ -35,10 +35,11 @@ GitHub runs the same check on every pull request and on `main`. The tests never 
 
 ## How the search works
 
-`GET /purchases` takes `q`, `city`, `state` and `page`, all optional, and returns 20 purchases per page, the newest first.
+`GET /purchases` takes `q`, `city`, `state`, `from`, `to` and `page`, all optional, and returns 20 purchases per page, the newest first.
 
 - It compares words without accents, by their beginning, and knows the usual plurals: "material" and "materiais" find the same purchases.
-- Official texts rarely use everyday words. A short list adds the official ones: "remédio" also looks for "medicamento". The answer includes the words that were searched.
+- Official texts rarely use everyday words. A short list adds the official ones: "remédio" also looks for "medicamento". The answer includes the words that were searched, where they are in each text, and when the most recent day was collected.
+- `from` and `to` are days of publication, as `YYYY-MM-DD` in Brasília time. Both are included.
 - "Mão de obra" (labour) does not count as "obra" (building work).
 - A search takes up to 8 different words, not counting small ones such as "de" and "para".
 - A topic outside the list is found only by the words typed.

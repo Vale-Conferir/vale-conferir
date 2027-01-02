@@ -53,3 +53,11 @@ model PurchaseChange {
   @@unique([purchaseId, field, sourceUpdatedAt])
   @@map("purchase_changes")
 }
+
+/// A day collected to the end. A day that stopped halfway is not here.
+model Collection {
+  day        DateTime @id @db.Date
+  finishedAt DateTime @map("finished_at") @db.Timestamptz(3)
+
+  @@map("collections")
+}

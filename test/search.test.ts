@@ -3,6 +3,7 @@ import { createApp } from "../src/api/app.ts";
 import { createDb } from "../src/db.ts";
 import type { PrismaClient } from "../src/generated/prisma/client.ts";
 import { parsePurchase } from "../src/pncp/purchase.ts";
+import { findMatches } from "../src/search/matches.ts";
 import { SYNONYMS } from "../src/search/synonyms.ts";
 import { normalize, readTerms } from "../src/search/terms.ts";
 import { pncpRow } from "./fixtures.ts";
@@ -11,6 +12,7 @@ const db = createDb();
 const app = createApp(db);
 beforeEach(async () => {
   await db.purchase.deleteMany();
+  await db.collection.deleteMany();
 });
 afterAll(() => db.$disconnect());
 
@@ -140,13 +142,56 @@ test("says which words it looked for", async () => {
   expect(readTerms("mão de obra")).toEqual([["mão de obra"]]);
 });
 
+test.each([
+  ["merenda", "Gêneros para a MERENDA escolar", ["MERENDA"]],
+  ["merenda", "Itens da alimentação - escolar (merendas)", ["alimentação - escolar", "merendas"]],
+  ["remédio", "🚑 Aquisição de Medicamentos", ["Medicamentos"]],
+  ["pão", "Pa\u0303es e bolos", ["Pa\u0303es"]],
+  ["café", "Cafe\u0301 em pó", ["Cafe\u0301"]],
+  ["obra", "Mão de obra para obras", ["obras"]],
+  ["mão", "Creme para mão e mão de obra", ["mão"]],
+  ["mão de obra", "Com mão-de-obra, sem obra", ["mão-de-obra"]],
+  ["computador", "Microcomputadores e NOTEBOOKS", ["Microcomputadores", "NOTEBOOKS"]],
+  ["gás", "Gás, gastos", ["Gás"]],
+  ["pneu câmara", "Câmaras e pneus", ["Câmaras", "pneus"]],
+])("for %s, points to the words in: %s", (q, text, words) => {
+  expect(findMatches(text, readTerms(q)).map(({ start, end }) => text.slice(start, end))).toEqual(words);
+});
+
+test("the answer has the found words and the last collection", async () => {
+  await save("Compra de pneus");
+  expect((await get({})).body.collectedAt).toBeNull();
+  const finished = (day: string, finishedAt: string) => ({ day: new Date(day), finishedAt: new Date(finishedAt) });
+  await db.collection.createMany({
+    data: [finished("2026-12-31", "2027-01-01T06:00:00Z"), finished("2026-12-01", "2027-01-05T06:00:00Z")],
+  });
+  const { body } = await get({ q: "pneu" });
+  expect(body.purchases[0].matches).toEqual([{ start: 10, end: 15 }]);
+  expect(body.collectedAt).toBe("2027-01-01T06:00:00.000Z");
+  expect((await get({ q: "de" })).body.collectedAt).toBe(body.collectedAt);
+  expect((await get({})).body.purchases[0].matches).toEqual([]);
+});
+
+test("filters by day of publication in Brasília time, including both days", async () => {
+  await save("A", "Salvador", "BA", "2026-11-04T23:59:59");
+  await save("B", "Salvador", "BA", "2026-11-05T00:00:00");
+  await save("C", "Salvador", "BA", "2026-11-06T23:59:59");
+  await save("D", "Salvador", "BA", "2026-11-07T00:00:00");
+  expect(await found({ from: "2026-11-05", to: "2026-11-06" })).toEqual(["B", "C"]);
+  expect(await found({ from: "2026-11-06" })).toEqual(["C", "D"]);
+  expect(await found({ to: "2026-11-04" })).toEqual(["A"]);
+  expect(await found({ from: "", to: "" })).toHaveLength(4);
+  expect(await found({ from: "2026-11-07", to: "2026-11-05" })).toEqual([]);
+});
+
 test("a search with nothing to look for finds nothing", async () => {
   await save("Merenda");
   for (const q of ["de", "%", "'; --"]) expect((await get({ q })).body, q).toMatchObject({ total: 0, purchases: [] });
 });
 
 test("refuses invalid parameters", async () => {
-  const invalid = { state: "Bahia", page: "0", q: "a".repeat(101), city: "a".repeat(101) };
+  expect((await get({ from: "0000-01-01" })).status).toBe(400);
+  const invalid = { from: "2026-02-30", to: "01/12/2026", state: "Bahia", page: "0", q: "a".repeat(101), city: "a".repeat(101) };
   for (const [parameter, value] of Object.entries(invalid)) {
     expect(await get({ [parameter]: value })).toEqual({ status: 400, body: { error: "invalid_parameter", parameter } });
   }
@@ -179,7 +224,8 @@ test("a changed purchase is found by its new text", async () => {
 
 test("a database failure does not show details", async () => {
   const log = vi.spyOn(console, "error").mockImplementation(() => {});
-  const broken = { purchase: { count: () => Promise.reject(new Error("secret")), findMany: async () => [] } };
+  const fails = () => Promise.reject(new Error("secret"));
+  const broken = { collection: { findFirst: fails }, purchase: { count: () => Promise.reject(new Error("secret")), findMany: async () => [] } };
   const response = await createApp(broken as unknown as PrismaClient).request("/purchases");
   expect([response.status, await response.json()]).toEqual([500, { error: "internal" }]);
   expect(log).toHaveBeenCalledOnce();
