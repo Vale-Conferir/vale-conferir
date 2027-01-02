@@ -30,6 +30,9 @@ model Purchase {
   /// When PNCP last changed the purchase. Tells a newer version from an older one.
   sourceUpdatedAt  DateTime  @map("source_updated_at") @db.Timestamptz(3)
   createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// Filled by PostgreSQL from description and city (see the search migration). Never written by the code.
+  searchText       String    @default(dbgenerated()) @map("search_text")
+  citySearch       String?   @default(dbgenerated()) @map("city_search")
   changes          PurchaseChange[]
 
   @@index([publishedAt])
