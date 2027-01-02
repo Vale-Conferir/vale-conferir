@@ -8,6 +8,7 @@ import { pncpRow } from "./fixtures.ts";
 const db = createDb();
 beforeEach(async () => {
   await db.purchase.deleteMany();
+  await db.collection.deleteMany();
 });
 afterAll(() => db.$disconnect());
 
@@ -23,6 +24,21 @@ test("running twice does not duplicate anything", async () => {
   expect(await collect(client)).toMatchObject({ read: 3, created: 0, updated: 0, unchanged: 3 });
   expect(await db.purchase.count()).toBe(3);
   expect(await db.purchaseChange.count()).toBe(0);
+});
+
+test("remembers a collected day, but not one that stopped halfway", async () => {
+  const broken: PncpClient = {
+    getUpdatedPurchases: async (_day, page) => {
+      if (page === 1) return { rows: [pncpRow()], totalPages: 2 };
+      throw new Error("PNCP is down");
+    },
+  };
+  await expect(collect(broken)).rejects.toThrow("PNCP is down");
+  expect(await db.collection.count()).toBe(0);
+
+  await collect(pages([pncpRow()]));
+  await collect(pages([pncpRow()]));
+  expect(await db.collection.findMany()).toMatchObject([{ day: new Date("2026-12-31") }]);
 });
 
 test("updates a changed purchase and writes down what changed", async () => {

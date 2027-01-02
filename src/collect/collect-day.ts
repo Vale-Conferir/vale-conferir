@@ -46,5 +46,9 @@ export async function collectDay(
     total.unchanged += saved.unchanged;
     onPage?.(page, totalPages);
   }
+
+  const finishedAt = new Date();
+  const id = new Date(`${day}T00:00:00Z`);
+  await db.collection.upsert({ where: { day: id }, create: { day: id, finishedAt }, update: { finishedAt } });
   return total;
 }

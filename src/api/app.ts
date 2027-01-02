@@ -12,10 +12,15 @@ const text = z
   .transform((value) => value || undefined)
   .optional();
 
+/** A real day, as YYYY-MM-DD, from 2000 to 2099. */
+const date = text.pipe(z.iso.date().startsWith("20").optional());
+
 const searchQuery = z.object({
   q: text.refine((value) => !value || readTerms(value).length <= MAX_TERMS),
   city: text,
   state: text.pipe(z.string().regex(/^[a-z]{2}$/i).toUpperCase().optional()),
+  from: date,
+  to: date,
   page: z.string().regex(/^[1-9]\d{0,3}$/).transform(Number).default(1),
 });
 
